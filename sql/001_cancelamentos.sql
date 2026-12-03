@@ -1,0 +1,22 @@
+CREATE TABLE IF NOT EXISTS Cancelamentos (
+    id_cancelamento INT NOT NULL AUTO_INCREMENT,
+    id_inscricao_original INT NOT NULL,
+    id_utilizador INT NOT NULL,
+    nome_utilizador VARCHAR(50) NOT NULL,
+    email_utilizador VARCHAR(150) NOT NULL,
+    nome_conferencia VARCHAR(200) NOT NULL,
+    data_conferencia DATETIME NOT NULL,
+    tipo_bilhete VARCHAR(100) NOT NULL,
+    preco_bilhete DECIMAL(10,2) NOT NULL,
+    metodo_pagamento VARCHAR(50) DEFAULT NULL,
+    valor_pago DECIMAL(10,2) DEFAULT NULL,
+    estado_pagamento VARCHAR(50) DEFAULT NULL,
+    estado_reembolso VARCHAR(30) NOT NULL DEFAULT 'nao_aplicavel',
+    data_cancelamento DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    data_reembolso DATETIME DEFAULT NULL,
+    reembolsado_por INT DEFAULT NULL,
+    PRIMARY KEY (id_cancelamento),
+    UNIQUE KEY uq_cancelamentos_inscricao (id_inscricao_original),
+    KEY idx_cancelamentos_reembolso (estado_reembolso),
+    KEY idx_cancelamentos_utilizador (id_utilizador)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
