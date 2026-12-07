@@ -11,16 +11,17 @@ $utilizador = db()->prepare('SELECT tipo_perfil FROM utilizador WHERE id_utiliza
 $utilizador->execute([(int)$_SESSION['utilizador_id']]);
 $perfil = $utilizador->fetchColumn();
 if (!in_array($perfil, ['professor', 'administrador'], true)) {
-    http_response_code(403);
-    exit('Apenas professores e administradores podem editar conferências.');
+    render_acesso_negado(t('Apenas professores e administradores podem editar conferências.', 'Only professors and administrators can edit conferences.'));
 }
 
 $consulta = db()->prepare('SELECT * FROM Conferencias WHERE id_conferencia = ?');
 $consulta->execute([$id]);
 $conferencia = $consulta->fetch();
-if (!$conferencia || ($perfil !== 'administrador' && (int)$conferencia['criado_por'] !== (int)$_SESSION['utilizador_id'])) {
-    http_response_code($conferencia ? 403 : 404);
-    exit($conferencia ? 'Não tem permissão para editar esta conferência.' : 'Conferência não encontrada.');
+if (!$conferencia) {
+    render_pagina_nao_encontrada(t('Conferência não encontrada.', 'Conference not found.'));
+}
+if ($perfil !== 'administrador' && (int)$conferencia['criado_por'] !== (int)$_SESSION['utilizador_id']) {
+    render_acesso_negado(t('Não tem permissão para editar esta conferência.', 'You are not allowed to edit this conference.'));
 }
 
 $bilhetesQuery = db()->prepare('SELECT id_bilhete, tipo_bilhete, preco FROM `Tipo de bilhete` WHERE conferencia_id = ? ORDER BY id_bilhete');
@@ -34,6 +35,7 @@ $v = [
     'tipo' => $conferencia['tipo_conferencia'], 'social' => (int)$conferencia['Eventos_sociais'],
     'jantar_gala' => (int)$conferencia['jantar_gala'], 'vagas' => $conferencia['vagas'],
     'vaga_eventos' => $conferencia['vaga_eventos'] ?? '', 'descricao' => $conferencia['Descrição'],
+    'titulo_artigo' => $conferencia['titulo_artigo'] ?? '',
     'bilhetes' => array_map(static function (array $b): array {
         return ['id' => $b['id_bilhete'], 'nome' => $b['tipo_bilhete'], 'preco' => $b['preco']];
     }, $bilhetesOriginais),
@@ -41,7 +43,7 @@ $v = [
 if (!$v['bilhetes']) $v['bilhetes'] = [['id' => '', 'nome' => '', 'preco' => '']];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    foreach (['nome', 'local', 'data', 'tipo', 'descricao', 'vagas', 'vaga_eventos'] as $k) $v[$k] = trim($_POST[$k] ?? '');
+    foreach (['nome', 'local', 'data', 'tipo', 'descricao', 'titulo_artigo', 'vagas', 'vaga_eventos'] as $k) $v[$k] = trim($_POST[$k] ?? '');
     $v['social'] = isset($_POST['social']) ? 1 : 0;
     $v['jantar_gala'] = isset($_POST['jantar_gala']) ? 1 : 0;
     $v['bilhetes'] = [];
@@ -56,6 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($v['nome'] === '' || $v['local'] === '' || $v['descricao'] === '') $erro = 'Preencha o nome, o local e a descrição.';
     elseif (mb_strlen($v['nome']) > 200 || mb_strlen($v['local']) > 200) $erro = 'O nome e o local podem ter no máximo 200 caracteres.';
     elseif (mb_strlen($v['descricao']) > 5000) $erro = 'A descrição pode ter no máximo 5000 caracteres.';
+    elseif (mb_strlen($v['titulo_artigo']) > 300) $erro = 'O título do artigo pode ter no máximo 300 caracteres.';
     elseif (!in_array($v['tipo'], $tipos, true)) $erro = 'Escolha o tipo de conferência.';
     elseif (!$v['data'] || !strtotime($v['data'])) $erro = 'Indique uma data e hora válidas.';
     elseif (!ctype_digit($v['vagas']) || (int)$v['vagas'] < 1) $erro = 'Indique o número de vagas (pelo menos 1).';
@@ -82,8 +85,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pdo = db();
         try {
             $pdo->beginTransaction();
-            $sql = 'UPDATE Conferencias SET nome=?, `local`=?, data_hora=?, tipo_conferencia=?, Eventos_sociais=?, jantar_gala=?, vagas=?, vaga_eventos=?, `Descrição`=?';
-            $params = [$v['nome'], $v['local'], date('Y-m-d H:i:s', strtotime($v['data'])), $v['tipo'], $v['social'], $v['jantar_gala'], (int)$v['vagas'], ($v['social'] && $v['vaga_eventos'] !== '') ? (int)$v['vaga_eventos'] : null, $v['descricao']];
+            $sql = 'UPDATE Conferencias SET nome=?, `local`=?, data_hora=?, tipo_conferencia=?, Eventos_sociais=?, jantar_gala=?, vagas=?, vaga_eventos=?, `Descrição`=?, titulo_artigo=?';
+            $params = [$v['nome'], $v['local'], date('Y-m-d H:i:s', strtotime($v['data'])), $v['tipo'], $v['social'], $v['jantar_gala'], (int)$v['vagas'], ($v['social'] && $v['vaga_eventos'] !== '') ? (int)$v['vaga_eventos'] : null, $v['descricao'], $v['titulo_artigo'] !== '' ? $v['titulo_artigo'] : null];
             if ($foto !== null) {
                 $sql .= ', Foto=?';
                 $params[] = $foto;
@@ -127,6 +130,7 @@ $titulo = 'Editar conferência';
 include __DIR__ . '/includes/cabecalho.php';
 ?>
 <main>
+  <p><a class="btn" href="administrador-conferencias.php">← <?= e(t('Voltar às conferências', 'Back to conferences')) ?></a></p>
   <form class="form-criar" method="post" enctype="multipart/form-data" novalidate>
     <input type="hidden" name="id_conferencia" value="<?= $id ?>">
     <h1>Editar conferência</h1>
@@ -139,6 +143,7 @@ include __DIR__ . '/includes/cabecalho.php';
     </div></fieldset>
     <fieldset><legend>Imagem</legend><input type="file" name="foto" accept="image/jpeg,image/png,image/webp,image/gif"><p class="dica">Escolha apenas se quiser substituir a imagem atual. JPG, PNG e WEBP até 5 MB.</p></fieldset>
     <fieldset><legend>Descrição</legend><textarea name="descricao" maxlength="5000" required><?= e($v['descricao']) ?></textarea></fieldset>
+    <fieldset><legend>Artigo a apresentar (opcional)</legend><input type="text" name="titulo_artigo" placeholder="Título do artigo" value="<?= e($v['titulo_artigo']) ?>" maxlength="300"></fieldset>
     <fieldset><legend>Vagas</legend><div class="campos"><input type="number" name="vagas" min="1" value="<?= e($v['vagas']) ?>" required></div>
       <label class="opc"><input type="checkbox" name="social" value="1" <?= $v['social'] ? 'checked' : '' ?>> Tem evento social</label>
       <label class="opc"><input type="checkbox" name="jantar_gala" value="1" <?= $v['jantar_gala'] ? 'checked' : '' ?>> Tem jantar de gala</label>

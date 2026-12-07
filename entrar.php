@@ -5,7 +5,10 @@ $erro = '';
 $v = ['email' => ''];
 $redirecionar = '';
 $destino = $_POST['redirecionar'] ?? $_GET['redirecionar'] ?? '';
-if ($destino === 'criar-conferencia.php' || preg_match('/^inscricao\.php\?id=\d+$/', $destino)) {
+if ($destino === 'criar-conferencia.php'
+    || preg_match('/^inscricao\.php\?id=\d+$/', $destino)
+    || preg_match('/^pagamento\.php\?id=\d+$/', $destino)
+    || preg_match('/^pagamento\.php\?novo=[a-f0-9]{32}$/', $destino)) {
     $redirecionar = $destino;
 }
 

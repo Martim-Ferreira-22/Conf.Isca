@@ -1,13 +1,14 @@
 <?php
 require __DIR__ . '/includes/funcoes.php';
 
-$admin = db()->prepare('SELECT id_utilizador FROM utilizador WHERE id_utilizador = ? AND tipo_perfil = ?');
-$admin->execute([(int)($_SESSION['utilizador_id'] ?? 0), 'administrador']);
-$adminId = (int)($admin->fetchColumn() ?: 0);
-if (!$adminId) {
-    http_response_code(403);
-    exit('Acesso reservado a administradores.');
+$utilizadorQuery = db()->prepare('SELECT id_utilizador, tipo_perfil FROM utilizador WHERE id_utilizador = ?');
+$utilizadorQuery->execute([(int)($_SESSION['utilizador_id'] ?? 0)]);
+$utilizadorAtual = $utilizadorQuery->fetch();
+if (!$utilizadorAtual || !in_array($utilizadorAtual['tipo_perfil'], ['administrador', 'professor'], true)) {
+    render_acesso_negado(t('Acesso reservado a administradores e professores.', 'Access is restricted to administrators and professors.'));
 }
+$utilizadorId = (int)$utilizadorAtual['id_utilizador'];
+$ehAdministrador = $utilizadorAtual['tipo_perfil'] === 'administrador';
 
 $erro = '';
 $sucesso = '';
@@ -24,12 +25,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             throw new DomainException(t('Ação inválida.', 'Invalid action.'));
         }
 
-        $marcarReembolso = db()->prepare(
+        $sqlMarcarReembolso =
             "UPDATE Cancelamentos
              SET estado_reembolso = 'reembolsado', data_reembolso = NOW(), reembolsado_por = ?
-             WHERE id_cancelamento = ? AND estado_reembolso = 'pendente'"
-        );
-        $marcarReembolso->execute([$adminId, (int)($_POST['id_cancelamento'] ?? 0)]);
+             WHERE id_cancelamento = ? AND estado_reembolso = 'pendente'";
+        $parametrosReembolso = [$utilizadorId, (int)($_POST['id_cancelamento'] ?? 0)];
+        if (!$ehAdministrador) {
+            $sqlMarcarReembolso .= ' AND id_criador_conferencia = ?';
+            $parametrosReembolso[] = $utilizadorId;
+        }
+        $marcarReembolso = db()->prepare($sqlMarcarReembolso);
+        $marcarReembolso->execute($parametrosReembolso);
         if ($marcarReembolso->rowCount() !== 1) {
             throw new DomainException(t('O reembolso já foi tratado ou o cancelamento não existe.', 'The refund has already been processed or the cancellation does not exist.'));
         }
@@ -41,14 +47,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$cancelamentos = db()->query(
+$sqlCancelamentos =
     'SELECT id_cancelamento, id_inscricao_original, nome_utilizador, email_utilizador,
             nome_conferencia, data_conferencia, tipo_bilhete, preco_bilhete,
             metodo_pagamento, valor_pago, estado_pagamento, estado_reembolso,
             data_cancelamento, data_reembolso
-     FROM Cancelamentos
-     ORDER BY data_cancelamento DESC'
-)->fetchAll();
+     FROM Cancelamentos';
+$parametrosCancelamentos = [];
+if (!$ehAdministrador) {
+    $sqlCancelamentos .= ' WHERE id_criador_conferencia = ?';
+    $parametrosCancelamentos[] = $utilizadorId;
+}
+$sqlCancelamentos .= ' ORDER BY data_cancelamento DESC';
+$consultaCancelamentos = db()->prepare($sqlCancelamentos);
+$consultaCancelamentos->execute($parametrosCancelamentos);
+$cancelamentos = $consultaCancelamentos->fetchAll();
 
 $titulo = t('Cancelamentos e reembolsos', 'Cancellations and refunds');
 $mostrar_rodape = true;
@@ -56,7 +69,7 @@ include __DIR__ . '/includes/cabecalho.php';
 ?>
 <main>
   <h1><?= e(t('Cancelamentos e reembolsos', 'Cancellations and refunds')) ?></h1>
-  <p><a class="btn" href="administrador.php">← <?= e(t('Administração', 'Administration')) ?></a></p>
+  <p><a class="btn" href="<?= $ehAdministrador ? 'administrador.php' : 'administrador-conferencias.php' ?>">← <?= e($ehAdministrador ? t('Administração', 'Administration') : t('Minhas conferências', 'My conferences')) ?></a></p>
   <?php if ($erro): ?><p class="erro" role="alert"><?= e($erro) ?></p><?php endif; ?>
   <?php if ($sucesso): ?><p class="sucesso" role="status"><?= e($sucesso) ?></p><?php endif; ?>
 
@@ -91,13 +104,17 @@ include __DIR__ . '/includes/cabecalho.php';
                 <?= e($cancelamento['tipo_bilhete']) ?> · <?= e(fmt_preco($cancelamento['preco_bilhete'])) ?>
               </td>
               <td>
-                <?= $cancelamento['valor_pago'] !== null ? e(fmt_preco($cancelamento['valor_pago'])) : e(t('Sem pagamento confirmado', 'No confirmed payment')) ?><br>
+                <?php if ($cancelamento['estado_pagamento'] === 'pago_teste'): ?>
+                  <?= e(t('Pagamento simulado (sem dinheiro real)', 'Simulated payment (no real funds)')) ?><br>
+                <?php else: ?>
+                  <?= $cancelamento['valor_pago'] !== null ? e(fmt_preco($cancelamento['valor_pago'])) : e(t('Sem pagamento confirmado', 'No confirmed payment')) ?><br>
+                <?php endif; ?>
                 <?= e($cancelamento['metodo_pagamento'] ?? '—') ?>
               </td>
               <td>
                 <?php if ($cancelamento['estado_reembolso'] === 'pendente'): ?>
                   <strong><?= e(t('Pendente', 'Pending')) ?></strong>
-                  <form method="post" onsubmit="return confirm('<?= e(t('Confirma que já efetuou o reembolso fora do site?', 'Confirm that you have already issued the refund outside this site?')) ?>');">
+                  <form method="post" data-confirm="<?= e(t('Confirma que já efetuou o reembolso fora do site?', 'Confirm that you have already issued the refund outside this site?')) ?>">
                     <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
                     <input type="hidden" name="acao" value="marcar_reembolso">
                     <input type="hidden" name="id_cancelamento" value="<?= (int)$cancelamento['id_cancelamento'] ?>">

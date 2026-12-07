@@ -72,6 +72,7 @@ include __DIR__ . '/includes/cabecalho.php';
         <legend> Tipo de perfil</legend>
         <label class="opc"><input type="radio" name="tipo_perfil" value="estudante" <?= $v['tipo_perfil'] === 'estudante' ? 'checked' : '' ?> required> Estudante</label>
         <label class="opc"><input type="radio" name="tipo_perfil" value="professor" <?= $v['tipo_perfil'] === 'professor' ? 'checked' : '' ?>> Professor</label>
+        <p class="dica">Contas de professor precisam de autorização do administrador para criar conferências.</p>
       </fieldset>
       <div class="password-field">
         <input class="campo-conta" id="palavra-passe" type="password" name="palavra_passe" placeholder="Definir palavra-passe" minlength="8" required autocomplete="new-password">

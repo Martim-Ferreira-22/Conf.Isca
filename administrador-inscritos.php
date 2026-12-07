@@ -5,8 +5,7 @@ $admin = db()->prepare('SELECT id_utilizador, tipo_perfil FROM utilizador WHERE 
 $admin->execute([(int)($_SESSION['utilizador_id'] ?? 0)]);
 $utilizadorAtual = $admin->fetch();
 if (!$utilizadorAtual || !in_array($utilizadorAtual['tipo_perfil'], ['administrador', 'professor'], true)) {
-    http_response_code(403);
-    exit('Acesso reservado a administradores e criadores de conferências.');
+    render_acesso_negado(t('Acesso reservado a administradores e criadores de conferências.', 'Access is restricted to administrators and conference creators.'));
 }
 
 $id = (int)($_GET['id'] ?? 0);
@@ -24,8 +23,7 @@ $conferenciaQuery->execute([
 $conferencia = $conferenciaQuery->fetch();
 
 if (!$conferencia) {
-    http_response_code(404);
-    exit('Conferência não encontrada.');
+    render_pagina_nao_encontrada(t('Conferência não encontrada.', 'Conference not found.'));
 }
 
 $inscritosQuery = db()->prepare(
@@ -40,14 +38,52 @@ $inscritosQuery = db()->prepare(
 $inscritosQuery->execute([$id]);
 $inscritos = $inscritosQuery->fetchAll();
 
+if (($_GET['exportar'] ?? '') === 'csv') {
+    $saida = fopen('php://output', 'wb');
+    if ($saida === false) {
+        render_pagina_erro(500, t('Erro interno', 'Internal error'), t('Não foi possível gerar o ficheiro CSV.', 'Could not generate the CSV file.'));
+    }
+
+    header('Content-Type: text/csv; charset=UTF-8');
+    header('Content-Disposition: attachment; filename="inscritos-conferencia-' . $id . '.csv"');
+    fwrite($saida, "\xEF\xBB\xBF");
+    fputcsv($saida, ['N.º', 'Nome', 'E-mail', 'Bilhete', 'Participação', 'Extras', 'Estado'], ';', '"', '');
+
+    $protegerCelulaCsv = static function (string $valor): string {
+        return preg_match('/^[\x00-\x20]*[=+\-@]/', $valor) === 1 ? "'" . $valor : $valor;
+    };
+
+    foreach ($inscritos as $numero => $inscrito) {
+        $extras = [];
+        if ($inscrito['participa_evento_social']) $extras[] = 'Evento social';
+        if ($inscrito['participa_jantar_gala']) $extras[] = 'Jantar de gala';
+
+        fputcsv($saida, [
+            $numero + 1,
+            $protegerCelulaCsv((string)$inscrito['nome']),
+            $protegerCelulaCsv((string)$inscrito['email']),
+            $protegerCelulaCsv((string)$inscrito['tipo_bilhete']),
+            $protegerCelulaCsv(ucfirst((string)$inscrito['participacao'])),
+            $protegerCelulaCsv($extras ? implode(' · ', $extras) : '—'),
+            $protegerCelulaCsv((string)$inscrito['estado']),
+        ], ';', '"', '');
+    }
+
+    fclose($saida);
+    exit;
+}
+
 $titulo = 'Inscritos - ' . $conferencia['nome'];
 $mostrar_rodape = true;
 include __DIR__ . '/includes/cabecalho.php';
 ?>
 <main class="pagina-inscritos">
   <div class="acoes-impressao">
-    <a class="btn" href="administrador-conferencias.php">← Voltar</a>
-    <button class="btn" type="button" onclick="window.print()">Imprimir / guardar PDF</button>
+    <a class="btn" href="administrador-conferencias.php">← Voltar às conferências</a>
+    <div class="acoes-exportacao">
+      <a class="btn" href="administrador-inscritos.php?id=<?= (int)$conferencia['id_conferencia'] ?>&amp;exportar=csv">Baixar CSV</a>
+      <button class="btn" type="button" onclick="window.print()">Imprimir / guardar PDF</button>
+    </div>
   </div>
   <h1><?= e($conferencia['nome']) ?></h1>
   <p class="dados-conferencia">

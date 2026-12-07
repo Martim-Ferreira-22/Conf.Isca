@@ -1,0 +1,7 @@
+{
+  "require": {
+    "php": "^8.0",
+    "ext-gd": "*",
+    "endroid/qr-code": "4.0.0"
+  }
+}

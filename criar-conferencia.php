@@ -5,20 +5,23 @@ if (empty($_SESSION['utilizador_id'])) {
     header('Location: entrar.php?redirecionar=criar-conferencia.php');
     exit;
 }
-$perfilCriador = db()->prepare('SELECT tipo_perfil FROM utilizador WHERE id_utilizador = ?');
+$perfilCriador = db()->prepare('SELECT tipo_perfil, pode_criar_conferencias FROM utilizador WHERE id_utilizador = ?');
 $perfilCriador->execute([(int)$_SESSION['utilizador_id']]);
-if (!in_array($perfilCriador->fetchColumn(), ['professor', 'administrador'], true)) {
-    http_response_code(403);
-    exit('Apenas professores e administradores podem criar conferências.');
+$dadosPerfilCriador = $perfilCriador->fetch();
+if (!$dadosPerfilCriador || (
+    $dadosPerfilCriador['tipo_perfil'] !== 'administrador'
+    && !($dadosPerfilCriador['tipo_perfil'] === 'professor' && !empty($dadosPerfilCriador['pode_criar_conferencias']))
+)) {
+    render_acesso_negado(t('A criação de conferências requer autorização de um administrador.', 'Creating conferences requires administrator approval.'));
 }
 
 $tipos = ['Online', 'Presencial', 'Híbrida'];
 $erro = '';
-$v = ['nome'=>'','local'=>'','data'=>'','tipo'=>'Presencial','social'=>'0','jantar_gala'=>'0','vagas'=>'','vaga_eventos'=>'','descricao'=>'',
+$v = ['nome'=>'','local'=>'','data'=>'','tipo'=>'Presencial','social'=>'0','jantar_gala'=>'0','vagas'=>'','vaga_eventos'=>'','descricao'=>'','titulo_artigo'=>'',
       'bilhetes'=>[['nome'=>'','preco'=>'']]];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    foreach (['nome','local','data','tipo','descricao','vagas','vaga_eventos'] as $k) $v[$k] = trim($_POST[$k] ?? '');
+    foreach (['nome','local','data','tipo','descricao','titulo_artigo','vagas','vaga_eventos'] as $k) $v[$k] = trim($_POST[$k] ?? '');
     $v['social'] = isset($_POST['social']) ? '1' : '0';
     $v['jantar_gala'] = isset($_POST['jantar_gala']) ? '1' : '0';
 
@@ -39,6 +42,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $erro = 'O nome e o local podem ter no máximo 200 caracteres.';
     } elseif (mb_strlen($v['descricao']) > 5000) {
         $erro = 'A descrição pode ter no máximo 5000 caracteres.';
+    } elseif (mb_strlen($v['titulo_artigo']) > 300) {
+        $erro = 'O título do artigo pode ter no máximo 300 caracteres.';
     } elseif (!in_array($v['tipo'], $tipos, true)) {
         $erro = 'Escolha o tipo de conferência.';
     } elseif (!$v['data'] || !strtotime($v['data'])) {
@@ -74,7 +79,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pdo = db();
         try {
             $pdo->beginTransaction();
-            $st = $pdo->prepare('INSERT INTO Conferencias (criado_por, nome, `local`, data_hora, tipo_conferencia, Eventos_sociais, jantar_gala, vagas, vaga_eventos, `Descrição`, Foto) VALUES (?,?,?,?,?,?,?,?,?,?,?)');
+            $st = $pdo->prepare('INSERT INTO Conferencias (criado_por, nome, `local`, data_hora, tipo_conferencia, Eventos_sociais, jantar_gala, vagas, vaga_eventos, `Descrição`, titulo_artigo, Foto) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)');
             $st->bindValue(1, (int)$_SESSION['utilizador_id'], PDO::PARAM_INT);
             $st->bindValue(2, $v['nome']);
             $st->bindValue(3, $v['local']);
@@ -86,7 +91,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $ve = ($v['social'] === '1' && $v['vaga_eventos'] !== '') ? (int)$v['vaga_eventos'] : null;
             $st->bindValue(9, $ve, $ve === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
             $st->bindValue(10, $v['descricao']);
-            $st->bindValue(11, $foto, PDO::PARAM_LOB);
+            $st->bindValue(11, $v['titulo_artigo'] !== '' ? $v['titulo_artigo'] : null, $v['titulo_artigo'] !== '' ? PDO::PARAM_STR : PDO::PARAM_NULL);
+            $st->bindValue(12, $foto, PDO::PARAM_LOB);
             $st->execute();
             $cid = (int)$pdo->lastInsertId();
 
@@ -138,6 +144,11 @@ include __DIR__ . '/includes/cabecalho.php';
     <fieldset>
       <legend>Descrição</legend>
       <textarea name="descricao" maxlength="5000" placeholder="Informação sobre a conferência (até 5000 caracteres)" required><?= e($v['descricao']) ?></textarea>
+    </fieldset>
+
+    <fieldset>
+      <legend>Artigo a apresentar (opcional)</legend>
+      <input type="text" name="titulo_artigo" placeholder="Título do artigo" value="<?= e($v['titulo_artigo']) ?>" maxlength="300">
     </fieldset>
 
     <fieldset>

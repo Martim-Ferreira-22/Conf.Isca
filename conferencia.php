@@ -31,6 +31,9 @@ include __DIR__ . '/includes/cabecalho.php';
       <?php else: ?>
         <a class="btn" href="inscricao.php?id=<?= (int)$c['id'] ?>"><?= e(t('Inscrever-se', 'Register')) ?></a>
       <?php endif; ?>
+      <?php if (!empty($c['titulo_artigo'])): ?>
+        <p class="artigo-conferencia"><strong>Artigo a apresentar:</strong> <?= e($c['titulo_artigo']) ?></p>
+      <?php endif; ?>
       <div class="caixa"><?= e($c['descricao']) ?></div>
     </section>
   </div>

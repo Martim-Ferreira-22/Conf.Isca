@@ -5,8 +5,7 @@ $s = db()->prepare('SELECT id_utilizador, tipo_perfil FROM utilizador WHERE id_u
 $s->execute([(int)($_SESSION['utilizador_id'] ?? 0)]);
 $utilizadorAtual = $s->fetch();
 if (!$utilizadorAtual || !in_array($utilizadorAtual['tipo_perfil'], ['administrador', 'professor'], true)) {
-    http_response_code(403);
-    exit('Acesso reservado a administradores e criadores de conferências.');
+    render_acesso_negado(t('Acesso reservado a administradores e criadores de conferências.', 'Access is restricted to administrators and conference creators.'));
 }
 $ehAdministrador = $utilizadorAtual['tipo_perfil'] === 'administrador';
 
@@ -30,10 +29,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['acao'] ?? '') === 'elimina
 }
 
 if ($ehAdministrador) {
-    $conferencias = db()->query('SELECT id_conferencia, nome, data_hora, tipo_conferencia FROM Conferencias ORDER BY data_hora DESC')->fetchAll();
+    $conferencias = db()->query('SELECT id_conferencia, nome, data_hora, tipo_conferencia, titulo_artigo FROM Conferencias ORDER BY data_hora DESC')->fetchAll();
 } else {
     $conferenciasQuery = db()->prepare(
-        'SELECT id_conferencia, nome, data_hora, tipo_conferencia
+        'SELECT id_conferencia, nome, data_hora, tipo_conferencia, titulo_artigo
          FROM Conferencias WHERE criado_por = ? ORDER BY data_hora DESC'
     );
     $conferenciasQuery->execute([(int)$utilizadorAtual['id_utilizador']]);
@@ -53,12 +52,14 @@ include __DIR__ . '/includes/cabecalho.php';
   <div class="tabela-admin">
     <?php foreach ($conferencias as $c): ?>
       <div class="linha-admin">
-        <span><strong><?= e($c['nome']) ?></strong><br><?= e($c['data_hora']) ?> · <?= e($c['tipo_conferencia']) ?></span>
+        <span><strong><?= e($c['nome']) ?></strong><br><?= e($c['data_hora']) ?> · <?= e($c['tipo_conferencia']) ?><?php if (!empty($c['titulo_artigo'])): ?><br>Artigo: <?= e($c['titulo_artigo']) ?><?php endif; ?></span>
         <a class="btn" href="conferencia.php?id=<?= (int)$c['id_conferencia'] ?>">Ver</a>
         <a class="btn" href="administrador-inscritos.php?id=<?= (int)$c['id_conferencia'] ?>">Inscritos</a>
+        <a class="btn verde" href="leitor-conferencia.php?id=<?= (int)$c['id_conferencia'] ?>"><?= e(t('Leitor QR', 'QR scanner')) ?></a>
         <a class="btn" href="editar-conferencia.php?id=<?= (int)$c['id_conferencia'] ?>">Editar</a>
+        <a class="btn" href="administrador-codigos-desconto.php?id=<?= (int)$c['id_conferencia'] ?>"><?= e(t('Códigos de desconto', 'Discount codes')) ?></a>
         <?php if ($ehAdministrador): ?>
-          <form method="post" onsubmit="return confirm('Eliminar esta conferência, bilhetes e inscrições?');">
+          <form method="post" data-confirm="<?= e(t('Eliminar esta conferência, bilhetes e inscrições?', 'Delete this conference, tickets, and registrations?')) ?>">
             <input type="hidden" name="acao" value="eliminar">
             <input type="hidden" name="id_conferencia" value="<?= (int)$c['id_conferencia'] ?>">
             <button class="btn" type="submit">Eliminar</button>
