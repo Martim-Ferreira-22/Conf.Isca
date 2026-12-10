@@ -52,7 +52,7 @@ include __DIR__ . '/includes/cabecalho.php';
       <article class="passo-home">
         <span class="numero-passo">1</span>
         <h2><?= e(t('Escolhe a conferência', 'Choose a conference')) ?></h2>
-        <p><?= e(t('Presencial, online ou híbrida, com o teu perfil de inscrição: estudante, docente ou externo.', 'In person, online, or hybrid, with the registration profile that suits you.')) ?></p>
+        <p><?= e(t('Presencial, online ou híbrida, com o teu perfil de inscrição: estudante ou professor.', 'In person, online, or hybrid, with the registration profile that suits you.')) ?></p>
       </article>
       <article class="passo-home">
         <span class="numero-passo">2</span>

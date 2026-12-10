@@ -9,6 +9,19 @@ if ($c && !empty($_SESSION['utilizador_id'])) {
     $inscricao->execute([(int)$c['id'], (int)$_SESSION['utilizador_id']]);
     $jaInscrito = (bool)$inscricao->fetchColumn();
 }
+$urlPartilha = '';
+if ($c) {
+    $esquemaPartilha = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' ? 'https' : 'http';
+    $hostPartilha = (string)($_SERVER['SERVER_NAME'] ?? 'localhost');
+    if (!preg_match('/^[A-Za-z0-9.-]+$/', $hostPartilha)) $hostPartilha = 'localhost';
+    $portaPartilha = (int)($_SERVER['SERVER_PORT'] ?? 0);
+    if ($portaPartilha > 0 && !in_array($portaPartilha, [80, 443], true)) {
+        $hostPartilha .= ':' . $portaPartilha;
+    }
+    $urlPartilha = $esquemaPartilha . '://' . $hostPartilha
+        . (string)($_SERVER['SCRIPT_NAME'] ?? '/conferencia.php')
+        . '?id=' . (int)$c['id'];
+}
 if (!$c) http_response_code(404);
 $titulo = $c['titulo'] ?? t('Conferência não encontrada', 'Conference not found');
 include __DIR__ . '/includes/cabecalho.php';
@@ -21,6 +34,16 @@ include __DIR__ . '/includes/cabecalho.php';
     <aside>
       <?= img_html($c) ?>
       <div class="preco"><?= e(texto_preco($c)) ?></div>
+      <div class="partilhar-conferencia">
+        <p><?= e(t('Partilhar esta conferência', 'Share this conference')) ?></p>
+        <div class="botoes-partilha">
+          <a class="btn btn-partilha-facebook" href="https://www.facebook.com/sharer/sharer.php?u=<?= e(rawurlencode($urlPartilha)) ?>"
+             target="_blank" rel="noopener noreferrer">
+            <img src="img/facebook.png" alt="" aria-hidden="true">
+            <span>Facebook</span>
+          </a>
+        </div>
+      </div>
     </aside>
     <section>
       <h1><?= e($c['titulo']) ?></h1>

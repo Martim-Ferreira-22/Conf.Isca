@@ -66,7 +66,10 @@ include __DIR__ . '/includes/cabecalho.php';
       <div class="campos">
         <input class="campo-conta" type="text" name="nome" placeholder="Nome" value="<?= e($v['nome']) ?>" maxlength="50" required autocomplete="name">
         <input class="campo-conta" type="email" name="email" placeholder="E-mail" value="<?= e($v['email']) ?>" required autocomplete="email">
-        <input class="campo-conta" type="date" name="data_nascimento" value="<?= e($v['data_nascimento']) ?>" max="<?= date('Y-m-d') ?>" required autocomplete="bday" aria-label="Data de nascimento">
+        <label class="campo-data-nascimento">
+          Data de nascimento
+          <input class="campo-conta" type="date" name="data_nascimento" value="<?= e($v['data_nascimento']) ?>" max="<?= date('Y-m-d') ?>" required autocomplete="bday">
+        </label>
       </div>
       <fieldset>
         <legend> Tipo de perfil</legend>

@@ -223,6 +223,15 @@ $s = db()->prepare(
 );
 $s->execute([$utilizadorId]);
 $inscricoes = $s->fetchAll();
+$cancelamentosQuery = db()->prepare(
+    'SELECT nome_conferencia, data_conferencia, tipo_bilhete, preco_bilhete,
+            valor_pago, estado_reembolso, data_cancelamento, data_reembolso
+     FROM Cancelamentos
+     WHERE id_utilizador = ?
+     ORDER BY data_cancelamento DESC'
+);
+$cancelamentosQuery->execute([$utilizadorId]);
+$cancelamentos = $cancelamentosQuery->fetchAll();
 $agora = time();
 $inscricoesProximas = 0;
 foreach ($inscricoes as $inscricao) {
@@ -262,20 +271,20 @@ include __DIR__ . '/includes/cabecalho.php';
   <section class="bloco-utilizador">
     <div class="cabecalho-bloco-utilizador">
       <h2><?= e(t('Inscrições', 'Registrations')) ?></h2>
-      <?php if ($inscricoes): ?>
-        <div class="filtros-inscricoes" role="group" aria-label="<?= e(t('Filtrar inscrições', 'Filter registrations')) ?>">
-          <button class="chip ativo" type="button" data-filtro-inscricoes="todas" aria-pressed="true"><?= e(t('Todas', 'All')) ?></button>
-          <button class="chip" type="button" data-filtro-inscricoes="proximas" aria-pressed="false"><?= e(t('Próximas', 'Upcoming')) ?></button>
-          <button class="chip" type="button" data-filtro-inscricoes="terminadas" aria-pressed="false"><?= e(t('Terminadas', 'Past')) ?></button>
-        </div>
-      <?php endif; ?>
+      <div class="filtros-inscricoes" role="group" aria-label="<?= e(t('Ver inscrições e cancelamentos', 'View registrations and cancellations')) ?>">
+        <button class="chip ativo" type="button" data-filtro-inscricoes="todas" aria-pressed="true"><?= e(t('Todas', 'All')) ?></button>
+        <button class="chip" type="button" data-filtro-inscricoes="proximas" aria-pressed="false"><?= e(t('Próximas', 'Upcoming')) ?></button>
+        <button class="chip" type="button" data-filtro-inscricoes="terminadas" aria-pressed="false"><?= e(t('Terminadas', 'Past')) ?></button>
+        <button class="chip" type="button" data-filtro-inscricoes="cancelamentos" aria-pressed="false"><?= e(t('Cancelamentos', 'Cancellations')) ?></button>
+      </div>
     </div>
 
-  <?php if (!$inscricoes): ?>
-    <p class="sem-inscricoes"><?= e(t('Ainda não está inscrito em nenhuma conferência.', 'You are not registered for any conference yet.')) ?></p>
-  <?php else: ?>
-    <div class="lista-inscricoes">
-      <?php foreach ($inscricoes as $inscricao): ?>
+    <div data-painel-inscricoes="inscricoes">
+      <?php if (!$inscricoes): ?>
+        <p class="sem-inscricoes"><?= e(t('Ainda não está inscrito em nenhuma conferência.', 'You are not registered for any conference yet.')) ?></p>
+      <?php else: ?>
+        <div class="lista-inscricoes">
+          <?php foreach ($inscricoes as $inscricao): ?>
         <?php $estadoTemporal = strtotime((string)$inscricao['data_hora']) > $agora ? 'proximas' : 'terminadas'; ?>
         <article class="cartao-inscricao" data-estado-inscricao="<?= $estadoTemporal ?>">
           <div class="data-inscricao">
@@ -350,12 +359,58 @@ include __DIR__ . '/includes/cabecalho.php';
             <?php endif; ?>
           </div>
         </article>
-      <?php endforeach; ?>
-      <p class="inscricoes-filtradas-vazias" data-inscricoes-vazias hidden>
-        <?= e(t('Não há inscrições nesta categoria.', 'There are no registrations in this category.')) ?>
-      </p>
+          <?php endforeach; ?>
+          <p class="inscricoes-filtradas-vazias" data-inscricoes-vazias hidden>
+            <?= e(t('Não há inscrições nesta categoria.', 'There are no registrations in this category.')) ?>
+          </p>
+        </div>
+      <?php endif; ?>
     </div>
-  <?php endif; ?>
+
+    <section class="painel-cancelamentos" data-painel-inscricoes="cancelamentos" hidden>
+    <h2><?= e(t('Cancelamentos e reembolsos', 'Cancellations and refunds')) ?></h2>
+    <?php if (!$cancelamentos): ?>
+      <p><?= e(t('Ainda não existem cancelamentos.', 'There are no cancellations yet.')) ?></p>
+    <?php else: ?>
+      <div class="tabela-inscritos">
+        <table>
+          <thead>
+            <tr>
+              <th><?= e(t('Conferência', 'Conference')) ?></th>
+              <th><?= e(t('Bilhete', 'Ticket')) ?></th>
+              <th><?= e(t('Data do cancelamento', 'Cancellation date')) ?></th>
+              <th><?= e(t('Valor a reembolsar', 'Refund amount')) ?></th>
+              <th><?= e(t('Estado do reembolso', 'Refund status')) ?></th>
+            </tr>
+          </thead>
+          <tbody>
+            <?php foreach ($cancelamentos as $cancelamento): ?>
+              <tr>
+                <td>
+                  <strong><?= e($cancelamento['nome_conferencia']) ?></strong><br>
+                  <?= e(fmt_data($cancelamento['data_conferencia'])) ?> · <?= e(fmt_hora($cancelamento['data_conferencia'])) ?>
+                </td>
+                <td><?= e($cancelamento['tipo_bilhete']) ?></td>
+                <td><?= e((string)$cancelamento['data_cancelamento']) ?></td>
+                <td><?= $cancelamento['valor_pago'] !== null
+                    ? e(fmt_preco($cancelamento['valor_pago']))
+                    : e(t('Não aplicável', 'Not applicable')) ?></td>
+                <td>
+                  <?php if ($cancelamento['estado_reembolso'] === 'pendente'): ?>
+                    <?= e(t('Pendente', 'Pending')) ?>
+                  <?php elseif ($cancelamento['estado_reembolso'] === 'reembolsado'): ?>
+                    <?= e(t('Reembolsado em ', 'Refunded on ')) ?><?= e((string)$cancelamento['data_reembolso']) ?>
+                  <?php else: ?>
+                    <?= e(t('Não aplicável', 'Not applicable')) ?>
+                  <?php endif; ?>
+                </td>
+              </tr>
+            <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+    <?php endif; ?>
+    </section>
   </section>
 
   <section class="cartoes-conta" aria-label="<?= e(t('Gestão da conta', 'Account management')) ?>">

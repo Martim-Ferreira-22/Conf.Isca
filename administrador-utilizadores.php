@@ -79,7 +79,7 @@ include __DIR__ . '/includes/cabecalho.php';
 ?>
 <main>
   <h1><?= e(t('Gerir utilizadores', 'Manage users')) ?></h1>
-  <p><a href="administrador.php">← Administração</a></p>
+  <p><a class="btn" href="administrador.php">← <?= e(t('Voltar à administração', 'Back to administration')) ?></a></p>
   <?php if ($erro): ?><p class="erro" role="alert"><?= e($erro) ?></p><?php endif; ?>
   <?php if ($sucesso): ?><p class="sucesso" role="status"><?= e($sucesso) ?></p><?php endif; ?>
   <div class="tabela-admin tabela-admin-utilizadores">
