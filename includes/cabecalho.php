@@ -1,10 +1,14 @@
 <?php
 $logo = $logo ?? true;
 $tipoUtilizadorAtual = '';
+$podeCriarConferencias = false;
 if (!empty($_SESSION['utilizador_id'])) {
-    $perfilAtual = db()->prepare('SELECT tipo_perfil FROM utilizador WHERE id_utilizador = ?');
+    $perfilAtual = db()->prepare('SELECT tipo_perfil, pode_criar_conferencias FROM utilizador WHERE id_utilizador = ?');
     $perfilAtual->execute([(int)$_SESSION['utilizador_id']]);
-    $tipoUtilizadorAtual = mb_strtolower(trim((string)$perfilAtual->fetchColumn()), 'UTF-8');
+    $dadosPerfilAtual = $perfilAtual->fetch();
+    $tipoUtilizadorAtual = mb_strtolower(trim((string)($dadosPerfilAtual['tipo_perfil'] ?? '')), 'UTF-8');
+    $podeCriarConferencias = $tipoUtilizadorAtual === 'administrador'
+        || ($tipoUtilizadorAtual === 'professor' && !empty($dadosPerfilAtual['pode_criar_conferencias']));
 }
 ?><!DOCTYPE html>
 <html lang="<?= idioma() ?>">
@@ -14,7 +18,7 @@ if (!empty($_SESSION['utilizador_id'])) {
 <title><?= e($titulo ?? 'Conferências ISCA') ?></title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/estilo.css?v=8">
+<link rel="stylesheet" href="css/estilo.css?v=30">
 </head>
 <body>
 <header class="cab">
@@ -36,11 +40,13 @@ if (!empty($_SESSION['utilizador_id'])) {
 </header>
 <nav class="menu" id="menu">
   <a href="index.php"><?= e(t('Início', 'Home')) ?></a><a href="conferencias.php"><?= e(t('Conferências', 'Conferences')) ?></a>
-  <?php if (in_array($tipoUtilizadorAtual, ['professor', 'administrador'], true)): ?>
+  <?php if ($podeCriarConferencias): ?>
     <a href="criar-conferencia.php"><?= e(t('Criar Conferência', 'Create conference')) ?></a>
   <?php endif; ?>
   <?php if (mb_strtolower($tipoUtilizadorAtual, 'UTF-8') === 'professor'): ?>
     <a href="administrador-conferencias.php"><?= e(t('Minhas conferências', 'My conferences')) ?></a>
+    <a href="administrador-pagamentos.php"><?= e(t('Pagamentos', 'Payments')) ?></a>
+    <a href="administrador-cancelamentos.php"><?= e(t('Reembolsos', 'Refunds')) ?></a>
   <?php endif; ?>
   <?php if ($tipoUtilizadorAtual === 'administrador'): ?>
     <a href="administrador.php"><?= e(t('Administração', 'Administration')) ?></a><a href="administrador-utilizadores.php"><?= e(t('Utilizadores', 'Users')) ?></a><a href="administrador-conferencias.php"><?= e(t('Conferências', 'Conferences')) ?></a>

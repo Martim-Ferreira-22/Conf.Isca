@@ -45,6 +45,14 @@ select.lang{background:#111;color:#fff;border:1px solid var(--verde);padding:8px
 .imagem{background:var(--cinza);aspect-ratio:3/4;display:grid;place-items:center;color:#aaa;overflow:hidden}
 .imagem img{width:100%;height:100%;object-fit:cover}
 .preco{background:var(--preto);color:#fff;padding:24px 20px;font-size:1.6rem;font-weight:700;border-left:6px solid var(--verde)}
+.partilhar-conferencia{display:grid;gap:12px}
+.partilhar-conferencia>p:first-child{margin:0;font-weight:600}
+.botoes-partilha{display:flex;gap:10px;flex-wrap:wrap}
+.botoes-partilha .btn{padding:10px 12px;font-size:.88rem}
+.botoes-partilha img{width:20px;height:20px;object-fit:contain}
+.botoes-partilha .btn-partilha-facebook{background:transparent;color:var(--preto);border-color:var(--preto)}
+.botoes-partilha .btn-partilha-facebook:hover{background:#eee;border-color:var(--preto);color:var(--preto)}
+.botoes-partilha .btn-partilha-facebook img{filter:brightness(0)}
 
 .duas{display:grid;grid-template-columns:minmax(240px,330px) 1fr;gap:clamp(24px,5vw,80px);max-width:1100px;margin:auto}
 .duas aside{display:grid;gap:40px;align-content:start}
@@ -63,6 +71,7 @@ input[type=text],input[type=email],input[type=password],input[type=date],input[t
 input[type=date],input[type=datetime-local]{appearance:none}
 input:focus,select.campo:focus{border-color:var(--verde)}
 .form-criar input[type=text],.form-criar input[type=email],.form-criar input[type=date],.form-criar .password-field{width:260px;height:48px}
+.form-criar .campo-data-nascimento{display:grid;gap:6px;width:260px;font-size:.88rem}
 .campo-conta{box-sizing:border-box;border:2px solid #000;border-radius:var(--raio);padding:12px 16px;font:inherit;background:#fff;width:260px;height:48px}
 .form-criar .campos + fieldset{margin-top:20px}
 .password-field{display:inline-flex;align-items:center;position:relative;margin:0 12px 12px 0}.password-field input{width:100%;height:48px}.password-field input:focus{border-color:var(--verde);outline:0}

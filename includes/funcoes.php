@@ -45,6 +45,32 @@ const MODOS = ['online' => 'Online', 'presencial' => 'Presencial', 'hibrida' => 
 
 function e($s): string { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
 
+function render_pagina_erro(int $status, string $titulo, string $mensagem): void {
+    http_response_code($status);
+    $mostrar_rodape = true;
+    include __DIR__ . '/cabecalho.php';
+    ?>
+    <main class="pagina-erro">
+      <section class="cartao-erro" role="alert">
+        <p class="codigo-erro"><?= e((string)$status) ?></p>
+        <h1><?= e($titulo) ?></h1>
+        <p><?= e($mensagem) ?></p>
+        <a class="btn verde" href="index.php"><?= e(t('Voltar ao início', 'Back to home')) ?></a>
+      </section>
+    </main>
+    <?php
+    include __DIR__ . '/rodape.php';
+    exit;
+}
+
+function render_acesso_negado(string $mensagem): void {
+    render_pagina_erro(403, t('Acesso não autorizado', 'Access denied'), $mensagem);
+}
+
+function render_pagina_nao_encontrada(string $mensagem): void {
+    render_pagina_erro(404, t('Página não encontrada', 'Page not found'), $mensagem);
+}
+
 function fmt_data(string $d): string {
     $m = idioma() === 'en'
         ? [1=>'January','February','March','April','May','June','July','August','September','October','November','December']
@@ -68,7 +94,8 @@ function modo_de(string $tipo): string {
 const CONF_SELECT = "SELECT c.id_conferencia AS id, c.nome AS titulo, c.`local` AS local_conf,
     c.data_hora AS data_conferencia, c.tipo_conferencia, c.Eventos_sociais AS eventos_sociais,
     c.jantar_gala,
-    c.vagas, c.vaga_eventos, c.`Descrição` AS descricao, (LENGTH(c.Foto) > 0) AS tem_foto,
+    c.vagas, c.vaga_eventos, c.`Descrição` AS descricao, c.titulo_artigo,
+    (LENGTH(c.Foto) > 0) AS tem_foto,
     (SELECT MIN(t.preco) FROM `Tipo de bilhete` t WHERE t.conferencia_id = c.id_conferencia) AS preco_min,
     (SELECT MIN(t.preco) FROM `Tipo de bilhete` t WHERE t.conferencia_id = c.id_conferencia AND LOWER(TRIM(t.tipo_bilhete)) = 'estudante') AS preco_estudante,
     (SELECT MIN(t.preco) FROM `Tipo de bilhete` t WHERE t.conferencia_id = c.id_conferencia AND LOWER(TRIM(t.tipo_bilhete)) = 'professor') AS preco_professor,
