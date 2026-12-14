@@ -1,5 +1,5 @@
 <?php
-require __DIR__ . '/includes/funcoes.php';
+require __DIR__ . '/includes/certificados.php';
 
 $admin = db()->prepare('SELECT id_utilizador, tipo_perfil FROM utilizador WHERE id_utilizador = ?');
 $admin->execute([(int)($_SESSION['utilizador_id'] ?? 0)]);
@@ -26,9 +26,60 @@ if (!$conferencia) {
     render_pagina_nao_encontrada(t('Conferência não encontrada.', 'Conference not found.'));
 }
 
+$_SESSION['csrf_token'] ??= bin2hex(random_bytes(32));
+$csrfToken = $_SESSION['csrf_token'];
+$erro = '';
+$sucesso = '';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    try {
+        if (!isset($_POST['csrf_token']) || !hash_equals($csrfToken, (string)$_POST['csrf_token'])) {
+            throw new DomainException(t('Pedido inválido. Atualize a página e tente novamente.', 'Invalid request. Refresh the page and try again.'));
+        }
+        if (($_POST['acao'] ?? '') !== 'carregar_certificado') {
+            throw new DomainException(t('Ação inválida.', 'Invalid action.'));
+        }
+
+        $inscricaoId = (int)($_POST['id_inscricao'] ?? 0);
+        $conteudoCertificado = validar_certificado_pdf($_FILES['certificado'] ?? []);
+        $pdo = db();
+        $pdo->beginTransaction();
+
+        $inscricaoQuery = $pdo->prepare(
+            'SELECT id_inscricoes FROM `Inscrições`
+             WHERE id_inscricoes = ? AND conferencia_id = ?
+             FOR UPDATE'
+        );
+        $inscricaoQuery->execute([$inscricaoId, $id]);
+        if (!$inscricaoQuery->fetchColumn()) {
+            throw new DomainException(t('Inscrição não encontrada nesta conferência.', 'Registration not found for this conference.'));
+        }
+
+        $guardarCertificado = $pdo->prepare(
+            'UPDATE `Inscrições` SET certificado_utilizador = ?
+             WHERE id_inscricoes = ? AND conferencia_id = ?'
+        );
+        $guardarCertificado->bindValue(1, $conteudoCertificado, PDO::PARAM_LOB);
+        $guardarCertificado->bindValue(2, $inscricaoId, PDO::PARAM_INT);
+        $guardarCertificado->bindValue(3, $id, PDO::PARAM_INT);
+        $guardarCertificado->execute();
+        $pdo->commit();
+        unset($conteudoCertificado);
+        $sucesso = t('Certificado carregado com sucesso.', 'Certificate uploaded successfully.');
+    } catch (DomainException $ex) {
+        if (isset($pdo) && $pdo->inTransaction()) $pdo->rollBack();
+        $erro = $ex->getMessage();
+    } catch (Throwable $ex) {
+        if (isset($pdo) && $pdo->inTransaction()) $pdo->rollBack();
+        error_log('Certificate upload failed: ' . get_class($ex));
+        $erro = t('Não foi possível carregar o certificado.', 'Could not upload the certificate.');
+    }
+}
+
 $inscritosQuery = db()->prepare(
-    'SELECT u.nome, u.email, i.estado, i.participacao, i.participa_evento_social,
-            i.participa_jantar_gala, t.tipo_bilhete
+    'SELECT i.id_inscricoes, u.nome, u.email, i.estado, i.participacao,
+            i.participa_evento_social, i.participa_jantar_gala, t.tipo_bilhete,
+            (i.certificado_utilizador IS NOT NULL AND LENGTH(i.certificado_utilizador) > 0) AS tem_certificado
      FROM `Inscrições` i
      INNER JOIN utilizador u ON u.id_utilizador = i.utilizador_id
      INNER JOIN `Tipo de bilhete` t ON t.id_bilhete = i.tipo_bilhete_id
@@ -93,6 +144,8 @@ include __DIR__ . '/includes/cabecalho.php';
     <?= e($conferencia['tipo_conferencia']) ?>
   </p>
   <h2>Lista de inscritos (<?= count($inscritos) ?>)</h2>
+  <?php if ($erro): ?><p class="erro" role="alert"><?= e($erro) ?></p><?php endif; ?>
+  <?php if ($sucesso): ?><p class="sucesso" role="status"><?= e($sucesso) ?></p><?php endif; ?>
   <?php if (!$inscritos): ?>
     <p>Não existem pessoas inscritas nesta conferência.</p>
   <?php else: ?>
@@ -107,6 +160,7 @@ include __DIR__ . '/includes/cabecalho.php';
             <th>Participação</th>
             <th>Extras</th>
             <th>Estado</th>
+            <th>Certificado</th>
           </tr>
         </thead>
         <tbody>
@@ -123,6 +177,26 @@ include __DIR__ . '/includes/cabecalho.php';
                 <?= (!$inscrito['participa_evento_social'] && !$inscrito['participa_jantar_gala']) ? '—' : '' ?>
               </td>
               <td><?= e($inscrito['estado']) ?></td>
+              <td>
+                <?php if ($inscrito['tem_certificado']): ?>
+                  <p><?= e(t('Certificado carregado.', 'Certificate uploaded.')) ?></p>
+                <?php endif; ?>
+                <div class="comprovativo-upload">
+                  <form method="post" enctype="multipart/form-data" action="administrador-inscritos.php?id=<?= (int)$conferencia['id_conferencia'] ?>">
+                    <input type="hidden" name="acao" value="carregar_certificado">
+                    <input type="hidden" name="id_inscricao" value="<?= (int)$inscrito['id_inscricoes'] ?>">
+                    <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
+                    <input type="hidden" name="MAX_FILE_SIZE" value="5242880">
+                    <label>
+                      <?= e(t('Certificado PDF (máximo 5 MB)', 'PDF certificate (5 MB maximum)')) ?>
+                      <input class="comprovativo-ficheiro" type="file" name="certificado" accept="application/pdf" required>
+                    </label>
+                    <button class="btn" type="submit"><?= e($inscrito['tem_certificado']
+                        ? t('Substituir certificado', 'Replace certificate')
+                        : t('Carregar certificado', 'Upload certificate')) ?></button>
+                  </form>
+                </div>
+              </td>
             </tr>
           <?php endforeach; ?>
         </tbody>

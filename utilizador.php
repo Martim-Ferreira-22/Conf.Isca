@@ -213,7 +213,8 @@ $s = db()->prepare(
                       OR COALESCE(i.total_a_pagar, GREATEST(t.preco - COALESCE(i.valor_desconto, 0), 0)) <= 0
                       OR p.estado IN ('pago', 'pago_teste'))
                  THEN 1 ELSE 0 END AS qr_disponivel,
-            (p.comprovativo_ficheiro IS NOT NULL AND LENGTH(p.comprovativo_ficheiro) > 0) AS tem_comprovativo
+            (p.comprovativo_ficheiro IS NOT NULL AND LENGTH(p.comprovativo_ficheiro) > 0) AS tem_comprovativo,
+            (i.certificado_utilizador IS NOT NULL AND LENGTH(i.certificado_utilizador) > 0) AS tem_certificado
      FROM `Inscrições` i
      INNER JOIN Conferencias c ON c.id_conferencia = i.conferencia_id
      INNER JOIN `Tipo de bilhete` t ON t.id_bilhete = i.tipo_bilhete_id
@@ -323,6 +324,9 @@ include __DIR__ . '/includes/cabecalho.php';
                       data-qr-titulo="<?= e($inscricao['nome']) ?>">
                 <?= e(t('Ver código QR', 'View QR code')) ?>
               </button>
+            <?php endif; ?>
+            <?php if ($inscricao['tem_certificado']): ?>
+              <a class="btn" href="certificado.php?id=<?= (int)$inscricao['id_inscricoes'] ?>"><?= e(t('Descarregar certificado', 'Download certificate')) ?></a>
             <?php endif; ?>
             <?php if ($inscricao['estado'] === 'pendente' && $inscricao['metodo_pagamento'] === 'iban_teste' && $inscricao['estado_pagamento'] === 'aguarda_confirmacao'): ?>
               <div class="comprovativo-upload">

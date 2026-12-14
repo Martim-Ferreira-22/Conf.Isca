@@ -86,7 +86,7 @@ include __DIR__ . '/includes/cabecalho.php';
     </details>
     <details>
       <summary><?= e(t('Posso cancelar a inscrição e pedir reembolso?', 'Can I cancel my registration and request a refund?')) ?></summary>
-      <p><?= e(t('Podes cancelar a assistência na área de utilizador 24 horas antes da conferência. A organização acompanha qualquer reembolso aplicável.', 'You can cancel your attendance in your user area up to 24 hours before the conference. The organizers handle any applicable refund.')) ?></p>
+      <p><?= e(t('Podes cancelar a assistência na área de utilizador antes do início da conferência. A organização acompanha qualquer reembolso aplicável.', 'You can cancel your attendance in your user area before the conference starts. The organizers handle any applicable refund.')) ?></p>
     </details>
     <details>
       <summary><?= e(t('Como obtenho o certificado de presença?', 'How do I get my attendance certificate?')) ?></summary>

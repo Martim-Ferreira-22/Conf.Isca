@@ -138,7 +138,7 @@ include __DIR__ . '/includes/cabecalho.php';
     <fieldset>
       <legend>Imagem</legend>
       <input type="file" name="foto" accept="image/jpeg,image/png,image/webp,image/gif" required>
-      <p class="dica">JPG, PNG e WEBP até 2 MB.</p>
+      <p class="dica">Recomendamos imagens com 900x1200 px. JPG, PNG, WEBP ou GIF até 2 MB.</p>
     </fieldset>
 
     <fieldset>

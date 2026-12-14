@@ -56,13 +56,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new RuntimeException('Não pode eliminar a sua própria conta.');
             }
             $pdo->beginTransaction();
-            $pdo->prepare('UPDATE Cancelamentos SET nome_utilizador = ?, email_utilizador = ? WHERE id_utilizador = ?')
-                ->execute(['Conta eliminada', 'apagada-' . $id . '@invalid.invalid', $id]);
-            $pdo->prepare('DELETE p FROM Pagamentos p INNER JOIN `Inscrições` i ON i.id_inscricoes = p.inscricao_id WHERE i.utilizador_id = ?')->execute([$id]);
-            $pdo->prepare('DELETE FROM `Inscrições` WHERE utilizador_id = ?')->execute([$id]);
-            $pdo->prepare('DELETE FROM utilizador WHERE id_utilizador = ?')->execute([$id]);
+            if (!anonimizar_conta($pdo, $id)) {
+                throw new RuntimeException('O utilizador já não existe.');
+            }
             $pdo->commit();
-            $sucesso = 'Utilizador eliminado.';
+            $sucesso = 'Utilizador eliminado; inscrições e dados financeiros preservados.';
         } else {
             throw new RuntimeException('Ação inválida.');
         }
@@ -111,7 +109,7 @@ include __DIR__ . '/includes/cabecalho.php';
                 </button>
               </form>
             <?php endif; ?>
-            <form method="post" data-confirm="<?= e(t('Eliminar este utilizador e as suas inscrições?', 'Delete this user and their registrations?')) ?>">
+            <form method="post" data-confirm="<?= e(t('Eliminar a conta? Os registos de inscrições e pagamentos serão conservados, com os dados pessoais anonimizados.', 'Delete this account? Registration and payment records will be retained with personal data anonymized.')) ?>">
               <input type="hidden" name="acao" value="eliminar">
               <input type="hidden" name="id_utilizador" value="<?= (int)$u['id_utilizador'] ?>">
               <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">

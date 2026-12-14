@@ -216,12 +216,13 @@ if ($c && $bilhetes && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 'INSERT INTO `Inscrições`
                     (utilizador_id, conferencia_id, tipo_bilhete_id, estado,
                      participa_evento_social, participa_jantar_gala, participacao, certificado,
-                     codigo_desconto_id, codigo_desconto, valor_desconto, total_a_pagar)
-                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?)'
+                     codigo_desconto_id, codigo_desconto, valor_desconto, total_a_pagar, certificado_utilizador)
+                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)'
             )->execute([
                 $uid, $id, $bilhete['id'], 'confirmada',
                 (int)$v['social'], (int)$v['jantar_gala'], $v['participacao'], (int)$v['certificado'],
                 $codigoDescontoId, $codigoDescontoId ? $v['codigo_desconto'] : null, $valorDesconto, $totalAPagar,
+                '',
             ]);
             $novaInscricaoId = (int)$pdo->lastInsertId();
             $_SESSION['ultima_inscricao'] = $novaInscricaoId;

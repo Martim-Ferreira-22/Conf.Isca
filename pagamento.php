@@ -151,8 +151,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'INSERT INTO `Inscrições`
                     (utilizador_id, conferencia_id, tipo_bilhete_id, estado,
                      participa_evento_social, participa_jantar_gala, participacao, certificado,
-                     codigo_desconto_id, codigo_desconto, valor_desconto, total_a_pagar)
-                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?)'
+                     codigo_desconto_id, codigo_desconto, valor_desconto, total_a_pagar, certificado_utilizador)
+                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)'
             );
             $criarInscricao->execute([
                 $utilizadorId,
@@ -167,6 +167,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $rascunho['codigo_desconto'],
                 $valorDesconto,
                 $totalPagar,
+                '',
             ]);
             $novaInscricaoId = (int)$pdo->lastInsertId();
 

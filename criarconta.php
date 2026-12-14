@@ -12,9 +12,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $v['data_nascimento'] = $_POST['data_nascimento'] ?? '';
     $palavraPasse = (string)($_POST['palavra_passe'] ?? '');
     $confirmacao = (string)($_POST['confirmacao'] ?? '');
+    $aceitouPolitica = ($_POST['aceitacao_politica'] ?? '') === '1';
 
     if ($v['nome'] === '' || $v['email'] === '' || $v['tipo_perfil'] === '' || $v['data_nascimento'] === '' || $palavraPasse === '') {
         $erro = 'Preencha todos os campos.';
+    } elseif (!$aceitouPolitica) {
+        $erro = 'Tem de aceitar a política de privacidade.';
     } elseif (!in_array($v['tipo_perfil'], ['estudante', 'professor'], true)) {
         $erro = 'Escolha Estudante ou Professor.';
     } elseif (mb_strlen($v['nome']) > 50) {
@@ -37,7 +40,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $erro = 'Já existe uma conta com este e-mail.';
             } else {
                 $guardar = $pdo->prepare(
-                    'INSERT INTO utilizador (tipo_perfil, email, palavra_passe, data_nascimento, nome) VALUES (?,?,?,?,?)'
+                    'INSERT INTO utilizador
+                        (tipo_perfil, email, palavra_passe, data_nascimento, nome, ultimo_acesso, aceitacao_politica)
+                     VALUES (?,?,?,?,?,NOW(),?)'
                 );
                 $guardar->execute([
                     $v['tipo_perfil'],
@@ -45,6 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     password_hash($palavraPasse, PASSWORD_DEFAULT),
                     $v['data_nascimento'],
                     $v['nome'],
+                    'Sim aceita a nossa política de privacidade',
                 ]);
                 $sucesso = 'Conta criada com sucesso.';
                 $v = ['nome' => '', 'email' => '', 'tipo_perfil' => '', 'data_nascimento' => ''];
@@ -59,7 +65,7 @@ $titulo = t('Criar conta', 'Create account'); $logo = true; $mostrar_rodape = tr
 include __DIR__ . '/includes/cabecalho.php';
 ?> 
 <main>
-  <form class="form-criar" method="post" action="criarconta.php" novalidate>
+  <form id="form-criar-conta" class="form-criar" method="post" action="criarconta.php" novalidate>
     <h1><?= e(t('Criar conta', 'Create account')) ?></h1>
     <fieldset>
       <legend>Dados da conta</legend>
@@ -87,6 +93,12 @@ include __DIR__ . '/includes/cabecalho.php';
     </fieldset>
     <?php if ($erro): ?><p class="erro" role="alert"><?= e($erro) ?></p><?php endif; ?>
     <?php if ($sucesso): ?><p class="sucesso" role="status"><?= e($sucesso) ?></p><?php endif; ?>
+    <label class="opc">
+      <input class="checkbox-politica" type="checkbox" name="aceitacao_politica" value="1" required <?= ($_POST['aceitacao_politica'] ?? '') === '1' ? 'checked' : '' ?>>
+      <?= e(t('Li e aceito a', 'I have read and accept the')) ?>
+      <a href="politica-privacidade.php" target="_blank" rel="noopener noreferrer"><?= e(t('política de privacidade', 'privacy policy')) ?></a>.
+    </label>
+    <p id="erro-aceitacao-politica" class="erro" role="alert" hidden><?= e(t('Tem de aceitar a política de privacidade.', 'You must accept the privacy policy.')) ?></p>
     <div class="acoes"><button class="btn verde" type="submit">Criar conta</button></div>
   </form>
 </main>

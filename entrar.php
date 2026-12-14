@@ -20,6 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $erro = 'Indique um e-mail e uma palavra-passe válidos.';
     } else {
         try {
+            anonimizar_contas_inativas(db());
             $s = db()->prepare('SELECT id_utilizador, nome, email, palavra_passe, tipo_perfil FROM utilizador WHERE email = ?');
             $s->execute([$v['email']]);
             $utilizador = $s->fetch();
@@ -32,6 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['utilizador_nome'] = $utilizador['nome'];
                 $_SESSION['utilizador_email'] = $utilizador['email'];
                 $_SESSION['utilizador_tipo'] = $utilizador['tipo_perfil'];
+                atualizar_ultimo_acesso((int)$utilizador['id_utilizador']);
                 header('Location: ' . ($redirecionar ?: 'index.php'));
                 exit;
             }
