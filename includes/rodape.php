@@ -7,7 +7,7 @@
     <a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer"><img src="img/facebook.png" alt="Facebook" width="24" height="24"></a>
     <a href="https://www.linkedin.com/" target="_blank" rel="noopener noreferrer"><img src="img/linkedln.png" alt="LinkedIn" width="24" height="24"></a>
   </div>
-  <div><a class="btn" href="#"><?= e(t('Política de Privacidade', 'Privacy policy')) ?></a><a class="btn" href="#">RGPD</a></div>
+  <div><a class="btn" href="politica-privacidade.php"><?= e(t('Política de Privacidade', 'Privacy policy')) ?></a><a class="btn" href="politica-privacidade.php#direitos-dos-titulares">RGPD</a></div>
 </footer>
 <dialog class="modal-confirmacao" id="modal-confirmacao" aria-labelledby="modal-confirmacao-titulo" aria-describedby="modal-confirmacao-mensagem">
   <div>
@@ -19,6 +19,6 @@
     </div>
   </div>
 </dialog>
-<script src="js/app.js?v=14"></script>
+<script src="js/app.js?v=15"></script>
 </body>
 </html>

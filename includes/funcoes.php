@@ -41,6 +41,79 @@ function db(): PDO {
     return $pdo;
 }
 
+function anonimizar_conta(PDO $pdo, int $utilizadorId): bool {
+    $contaQuery = $pdo->prepare('SELECT id_utilizador FROM utilizador WHERE id_utilizador = ? FOR UPDATE');
+    $contaQuery->execute([$utilizadorId]);
+    if (!$contaQuery->fetchColumn()) {
+        return false;
+    }
+
+    do {
+        $emailAnonimo = 'apagada+' . $utilizadorId . '-' . bin2hex(random_bytes(8)) . '@invalid.invalid';
+        $verificarEmail = $pdo->prepare('SELECT 1 FROM utilizador WHERE email = ? AND id_utilizador <> ?');
+        $verificarEmail->execute([$emailAnonimo, $utilizadorId]);
+    } while ($verificarEmail->fetchColumn());
+
+    $nomeAnonimo = 'Conta eliminada';
+    $pdo->prepare('UPDATE Conferencias SET criado_por = NULL WHERE criado_por = ?')->execute([$utilizadorId]);
+    $pdo->prepare('UPDATE Cancelamentos SET nome_utilizador = ?, email_utilizador = ? WHERE id_utilizador = ?')
+        ->execute([$nomeAnonimo, $emailAnonimo, $utilizadorId]);
+    $anonimizar = $pdo->prepare(
+        'UPDATE utilizador
+         SET tipo_perfil = ?, nome = ?, email = ?, palavra_passe = ?,
+             data_nascimento = NULL, nif = NULL, pode_criar_conferencias = 0
+         WHERE id_utilizador = ?'
+    );
+    $anonimizar->execute([
+        'eliminado',
+        $nomeAnonimo,
+        $emailAnonimo,
+        password_hash(bin2hex(random_bytes(32)), PASSWORD_DEFAULT),
+        $utilizadorId,
+    ]);
+
+    return $anonimizar->rowCount() === 1;
+}
+
+function anonimizar_contas_inativas(PDO $pdo): int {
+    $pdo->beginTransaction();
+    try {
+        $contasQuery = $pdo->query(
+            "SELECT id_utilizador FROM utilizador
+             WHERE tipo_perfil IN ('estudante', 'professor')
+               AND ultimo_acesso < DATE_SUB(NOW(), INTERVAL 24 MONTH)
+             FOR UPDATE"
+        );
+        $ids = $contasQuery->fetchAll(PDO::FETCH_COLUMN);
+        if (!$ids) {
+            $pdo->commit();
+            return 0;
+        }
+
+        $anonimizadas = 0;
+        foreach ($ids as $id) {
+            if (anonimizar_conta($pdo, (int)$id)) {
+                $anonimizadas++;
+            }
+        }
+
+        $pdo->commit();
+        return $anonimizadas;
+    } catch (Throwable $ex) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $ex;
+    }
+}
+
+function atualizar_ultimo_acesso(int $utilizadorId): void {
+    db()->prepare('UPDATE utilizador SET ultimo_acesso = NOW() WHERE id_utilizador = ?')
+        ->execute([$utilizadorId]);
+}
+
+if (!empty($_SESSION['utilizador_id'])) {
+    atualizar_ultimo_acesso((int)$_SESSION['utilizador_id']);
+}
+
 const MODOS = ['online' => 'Online', 'presencial' => 'Presencial', 'hibrida' => 'Híbrida'];
 
 function e($s): string { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
