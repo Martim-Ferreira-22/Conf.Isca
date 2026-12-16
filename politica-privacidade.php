@@ -69,10 +69,6 @@ include __DIR__ . '/includes/cabecalho.php';
           'Os dados da conta são mantidos enquanto a conta estiver ativa ou forem necessários para prestar o serviço. Contas sem atividade durante mais de 24 meses são anonimizadas. A anonimização remove ou substitui dados identificativos da conta, mas mantém inscrições e registos financeiros associados quando necessários para obrigações legais ou fiscais.',
           'Account data is kept while the account is active or needed to provide the service. Accounts inactive for more than 24 months are anonymized. Anonymization removes or replaces identifying account data, while associated registrations and financial records are retained where needed for legal or tax obligations.'
       )) ?></p>
-      <p><?= e(t(
-          'Os comprovativos de pagamento podem conter dados pessoais e são conservados juntamente com o respetivo registo financeiro durante o período necessário para analisar o pagamento e cumprir as obrigações aplicáveis. Após esse período, os dados serão eliminados ou anonimizados quando possível.',
-          'Payment proofs may contain personal data and are retained with the related financial record for as long as needed to review the payment and meet applicable obligations. After that period, data will be deleted or anonymized where possible.'
-      )) ?></p>
     </section>
 
     <section id="direitos-dos-titulares">
