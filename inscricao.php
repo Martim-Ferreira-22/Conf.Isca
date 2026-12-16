@@ -123,8 +123,8 @@ if ($c && $bilhetes && $_SERVER['REQUEST_METHOD'] === 'POST') {
         $erro = 'Inicie sessão com um perfil Estudante ou Professor correspondente a um bilhete disponível.';
     } elseif (!$bilhete || $bilhete['id'] !== $bilhetePerfil['id']) {
         $erro = 'O bilhete não corresponde ao seu perfil.';
-    } elseif ($v['nome'] === '' || $v['apelido'] === '' || !filter_var($v['email'], FILTER_VALIDATE_EMAIL)) {
-        $erro = 'Preencha nome, apelido, tipo de utilizador e um e-mail válido.';
+    } elseif ($v['nome'] === '' || !filter_var($v['email'], FILTER_VALIDATE_EMAIL)) {
+        $erro = 'Preencha o nome e indique um e-mail válido.';
     } elseif (mb_strlen($v['nome'] . ' ' . $v['apelido']) > 50) {
         $erro = 'O nome e o apelido juntos não podem ter mais de 50 caracteres.';
     } else {

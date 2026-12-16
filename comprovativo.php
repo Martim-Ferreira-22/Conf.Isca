@@ -43,16 +43,23 @@ if ($conteudo === false || $conteudo === null || $conteudo === '') {
 
 $finfo = new finfo(FILEINFO_MIME_TYPE);
 $mime = $finfo->buffer((string)$conteudo);
-$imagem = @getimagesizefromstring($conteudo);
-if (!in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)
-    || !$imagem
-    || ($imagem['mime'] ?? '') !== $mime) {
+$valido = false;
+if ($mime === 'application/pdf') {
+    $valido = strpos(substr((string)$conteudo, 0, 1024), '%PDF-') !== false;
+} elseif (in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
+    $imagem = @getimagesizefromstring((string)$conteudo);
+    $valido = $imagem && ($imagem['mime'] ?? '') === $mime;
+}
+if (!$valido) {
     http_response_code(404);
     exit;
 }
 
 header('Content-Type: ' . $mime);
 header('Content-Length: ' . strlen((string)$conteudo));
+if ($mime === 'application/pdf') {
+    header('Content-Disposition: inline; filename="comprovativo-' . $idPagamento . '.pdf"');
+}
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: private, no-store');
 echo $conteudo;

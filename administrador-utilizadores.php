@@ -51,16 +51,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $sucesso = $permitir === '1'
                 ? 'Permissão para criar conferências concedida.'
                 : 'Permissão para criar conferências retirada.';
-        } elseif (($_POST['acao'] ?? '') === 'eliminar') {
-            if ($id === (int)$admin['id_utilizador']) {
-                throw new RuntimeException('Não pode eliminar a sua própria conta.');
-            }
-            $pdo->beginTransaction();
-            if (!anonimizar_conta($pdo, $id)) {
-                throw new RuntimeException('O utilizador já não existe.');
-            }
-            $pdo->commit();
-            $sucesso = 'Utilizador eliminado; inscrições e dados financeiros preservados.';
         } else {
             throw new RuntimeException('Ação inválida.');
         }
@@ -70,7 +60,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$utilizadores = db()->query('SELECT id_utilizador, nome, email, tipo_perfil, pode_criar_conferencias FROM utilizador ORDER BY nome')->fetchAll();
+$pesquisaNome = trim((string)($_GET['nome'] ?? ''));
+$pdoUtilizadores = db();
+if ($pesquisaNome === '') {
+    $utilizadores = $pdoUtilizadores->query("SELECT id_utilizador, nome, email, tipo_perfil, pode_criar_conferencias FROM utilizador WHERE tipo_perfil <> 'eliminado' ORDER BY nome")->fetchAll();
+} else {
+    $listarUtilizadores = $pdoUtilizadores->prepare("SELECT id_utilizador, nome, email, tipo_perfil, pode_criar_conferencias FROM utilizador WHERE tipo_perfil <> 'eliminado' AND nome LIKE ? ORDER BY nome");
+    $listarUtilizadores->execute(['%' . $pesquisaNome . '%']);
+    $utilizadores = $listarUtilizadores->fetchAll();
+}
 $titulo = t('Gerir utilizadores', 'Manage users');
 $mostrar_rodape = true;
 include __DIR__ . '/includes/cabecalho.php';
@@ -78,9 +76,18 @@ include __DIR__ . '/includes/cabecalho.php';
 <main>
   <h1><?= e(t('Gerir utilizadores', 'Manage users')) ?></h1>
   <p><a class="btn" href="administrador.php">← <?= e(t('Voltar à administração', 'Back to administration')) ?></a></p>
+  <form class="form-pesquisa-utilizadores" method="get" role="search">
+    <label for="pesquisa-nome"><?= e(t('Pesquisar utilizadores pelo nome', 'Search users by name')) ?></label>
+    <input class="campo" type="search" id="pesquisa-nome" name="nome" value="<?= e($pesquisaNome) ?>" placeholder="<?= e(t('Escreva um nome', 'Enter a name')) ?>">
+    <button class="btn" type="submit"><?= e(t('Pesquisar', 'Search')) ?></button>
+    <?php if ($pesquisaNome !== ''): ?>
+      <a class="btn" href="administrador-utilizadores.php"><?= e(t('Limpar pesquisa', 'Clear search')) ?></a>
+    <?php endif; ?>
+  </form>
   <?php if ($erro): ?><p class="erro" role="alert"><?= e($erro) ?></p><?php endif; ?>
   <?php if ($sucesso): ?><p class="sucesso" role="status"><?= e($sucesso) ?></p><?php endif; ?>
   <div class="tabela-admin tabela-admin-utilizadores">
+    <?php if (!$utilizadores): ?><p><?= e(t('Não foram encontrados utilizadores.', 'No users found.')) ?></p><?php endif; ?>
     <?php foreach ($utilizadores as $u): ?>
       <div class="linha-admin linha-utilizador-admin">
         <span class="identidade-utilizador"><strong><?= e($u['nome']) ?></strong><br><?= e($u['email']) ?></span>
@@ -109,12 +116,6 @@ include __DIR__ . '/includes/cabecalho.php';
                 </button>
               </form>
             <?php endif; ?>
-            <form method="post" data-confirm="<?= e(t('Eliminar a conta? Os registos de inscrições e pagamentos serão conservados, com os dados pessoais anonimizados.', 'Delete this account? Registration and payment records will be retained with personal data anonymized.')) ?>">
-              <input type="hidden" name="acao" value="eliminar">
-              <input type="hidden" name="id_utilizador" value="<?= (int)$u['id_utilizador'] ?>">
-              <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
-              <button class="btn" type="submit">Eliminar</button>
-            </form>
           </div>
         <?php endif; ?>
       </div>

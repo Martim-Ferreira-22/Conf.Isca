@@ -166,7 +166,7 @@ include __DIR__ . '/includes/cabecalho.php';
     <form method="dialog">
       <button class="btn" type="submit"><?= e(t('Fechar', 'Close')) ?></button>
     </form>
-    <img id="imagem-comprovativo" alt="<?= e(t('Comprovativo de pagamento', 'Payment proof')) ?>">
+    <iframe id="visualizador-comprovativo" title="<?= e(t('Comprovativo de pagamento', 'Payment proof')) ?>"></iframe>
   </dialog>
 </main>
 <?php include __DIR__ . '/includes/rodape.php'; ?>

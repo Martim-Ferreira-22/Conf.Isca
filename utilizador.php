@@ -341,8 +341,8 @@ include __DIR__ . '/includes/cabecalho.php';
                   <input type="hidden" name="csrf_token" value="<?= e($csrfToken) ?>">
                   <input type="hidden" name="MAX_FILE_SIZE" value="5242880">
                   <label>
-                    <?= e(t('Comprovativo (JPG, PNG ou WEBP; máximo 5 MB)', 'Proof (JPG, PNG, or WEBP; 5 MB maximum)')) ?>
-                    <input class="comprovativo-ficheiro" type="file" name="comprovativo" accept="image/jpeg,image/png,image/webp" required>
+                    <?= e(t('Comprovativo (JPG, PNG, WEBP ou PDF; máximo 5 MB)', 'Proof (JPG, PNG, WEBP, or PDF; 5 MB maximum)')) ?>
+                    <input class="comprovativo-ficheiro" type="file" name="comprovativo" accept="image/jpeg,image/png,image/webp,application/pdf" required>
                   </label>
                   <button class="btn" type="submit"><?= e($inscricao['tem_comprovativo']
                       ? t('Substituir comprovativo', 'Replace proof')
