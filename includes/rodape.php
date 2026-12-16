@@ -19,6 +19,6 @@
     </div>
   </div>
 </dialog>
-<script src="js/app.js?v=15"></script>
+<script src="js/app.js?v=16"></script>
 </body>
 </html>
